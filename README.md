@@ -1,9 +1,11 @@
 # Nginx Log Generator
 
-A tiny Go utility to generate a large amount realistic-looking Nginx logs quickly. It was written to aid in testing logging pipelines and other such tools, and demoing them in Kubernetes.
+This is a fork of the nginx-log-generator by kscarlett. The point of this fork is to re-implement IP generators without relying on gofakeit implementations on random. It does re-use some code from https://github.com/brianvoe/gofakeit/tree/master, namely for IP generation
 
-Most of the heavy lifting is done by the amazing [gofakeit](https://github.com/brianvoe/gofakeit) library, with some extra work to skew the results towards typical values.
-
+>A tiny Go utility to generate a large amount realistic-looking Nginx logs quickly. It was written to aid in testing logging pipelines and other such tools, and demoing them in Kubernetes.
+>
+>Most of the heavy lifting is done by the amazing [gofakeit](https://github.com/brianvoe/gofakeit) library, with some extra work to skew the results towards typical values.
+>
 ## Usage
 
 The most important step is to set the desired rate in the `RATE` environment variable. The simplest way to do this is the following:
@@ -36,10 +38,6 @@ The following environment variables can be set to modify the output.
 | PUT_PERCENT       | 0       | Percentage of requests that will be `PUT` requests. If the total adds up to less than 100%, the rest will be made up of random HTTP methods.    |
 | PATCH_PERCENT     | 0       | Percentage of requests that will be `PATCH` requests. If the total adds up to less than 100%, the rest will be made up of random HTTP methods.  |
 | DELETE_PERCENT    | 0       | Percentage of requests that will be `DELETE` requests. If the total adds up to less than 100%, the rest will be made up of random HTTP methods. |
-
-## Note
-
-This is a tool I made in no time at all, because I needed a tool that did exactly this right that second. The code quality isn't optimal and it can probably be optimised. I will be coming back to it at some other time.
 
 ## License
 
