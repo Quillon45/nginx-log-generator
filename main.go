@@ -2,11 +2,12 @@ package main
 
 import (
 	"fmt"
+	"log"
 	"strings"
 	"time"
 
-	"github.com/brianvoe/gofakeit/v6"
-	"github.com/caarlos0/env/v6"
+	"github.com/brianvoe/gofakeit/v7"
+	"github.com/caarlos0/env/v11"
 )
 
 type config struct {
@@ -20,38 +21,7 @@ type config struct {
 	PercentagePut    int     `env:"PUT_PERCENT" envDefault:"0"`
 	PercentagePatch  int     `env:"PATCH_PERCENT" envDefault:"0"`
 	PercentageDelete int     `env:"DELETE_PERCENT" envDefault:"0"`
-}
-
-func main() {
-	cfg := config{}
-	if err := env.Parse(&cfg); err != nil {
-		panic(err)
-	}
-	checkMinMax(&cfg.PathMinLength, &cfg.PathMaxLength)
-
-	ticker := time.NewTicker(time.Second / time.Duration(cfg.Rate))
-
-	gofakeit.Seed(time.Now().UnixNano())
-
-	var ip, httpMethod, path, httpVersion, referrer, userAgent string
-	var statusCode, bodyBytesSent int
-	var timeLocal time.Time
-
-	httpVersion = "HTTP/1.1"
-	referrer = "-"
-
-	for range ticker.C {
-		timeLocal = time.Now()
-
-		ip = weightedIPVersion(cfg.IPv4Percent)
-		httpMethod = weightedHTTPMethod(cfg.PercentageGet, cfg.PercentagePost, cfg.PercentagePut, cfg.PercentagePatch, cfg.PercentageDelete)
-		path = randomPath(cfg.PathMinLength, cfg.PathMaxLength)
-		statusCode = weightedStatusCode(cfg.StatusOkPercent)
-		bodyBytesSent = realisticBytesSent(statusCode)
-		userAgent = gofakeit.UserAgent()
-
-		fmt.Printf("%s - - [%s] \"%s %s %s\" %v %v \"%s\" \"%s\"\n", ip, timeLocal.Format("02/Jan/2006:15:04:05 -0700"), httpMethod, path, httpVersion, statusCode, bodyBytesSent, referrer, userAgent)
-	}
+    RandomType       string  `env:"RANDOM_GENERATOR_TYPE" envDefault:"math"`
 }
 
 func realisticBytesSent(statusCode int) int {
@@ -92,12 +62,12 @@ func weightedHTTPMethod(percentageGet, percentagePost, percentagePut, percentage
 	return gofakeit.HTTPMethod()
 }
 
-func weightedIPVersion(percentageIPv4 int) string {
+func weightedIPVersion(percentageIPv4 int, randType string) (string, error) {
 	roll := gofakeit.Number(0, 100)
 	if roll <= percentageIPv4 {
-		return gofakeit.IPv4Address()
+		return OptIpv4Address(randType)
 	} else {
-		return gofakeit.IPv6Address()
+		return OptIpv6Address(randType)
 	}
 }
 
@@ -129,5 +99,42 @@ func checkMinMax(min, max *int) {
 	}
 	if *min > *max {
 		*min, *max = *max, *min
+	}
+}
+
+func main() {
+	cfg := config{}
+	if err := env.Parse(&cfg); err != nil {
+		panic(err)
+	}
+	checkMinMax(&cfg.PathMinLength, &cfg.PathMaxLength)
+
+	ticker := time.NewTicker(time.Second / time.Duration(cfg.Rate))
+
+	gofakeit.Seed(time.Now().UnixNano())
+
+	var ip, httpMethod, path, httpVersion, referrer, userAgent string
+	var statusCode, bodyBytesSent int
+	var timeLocal time.Time
+    var err error
+
+	httpVersion = "HTTP/1.1"
+	referrer = "-"
+
+	for range ticker.C {
+		timeLocal = time.Now()
+
+		ip, err = weightedIPVersion(cfg.IPv4Percent, cfg.RandomType)
+        if err != nil {
+            log.Fatalf("Could not generate IP.")
+        }
+
+		httpMethod = weightedHTTPMethod(cfg.PercentageGet, cfg.PercentagePost, cfg.PercentagePut, cfg.PercentagePatch, cfg.PercentageDelete)
+		path = randomPath(cfg.PathMinLength, cfg.PathMaxLength)
+		statusCode = weightedStatusCode(cfg.StatusOkPercent)
+		bodyBytesSent = realisticBytesSent(statusCode)
+		userAgent = gofakeit.UserAgent()
+
+		fmt.Printf("%s - - [%s] \"%s %s %s\" %v %v \"%s\" \"%s\"\n", ip, timeLocal.Format("02/Jan/2006:15:04:05 -0700"), httpMethod, path, httpVersion, statusCode, bodyBytesSent, referrer, userAgent)
 	}
 }
